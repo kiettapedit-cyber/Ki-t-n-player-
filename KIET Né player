@@ -1,0 +1,363 @@
+
+--========================================
+-- KIET NÉ NGƯỜI V3
+-- DELTA EXECUTOR | MOBILE
+--========================================
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local LP = Players.LocalPlayer
+
+local Enabled = false
+local Radius = 15
+local Height = 2.7
+local Busy = false
+local LastInside = false
+
+-- XÓA BẢN CŨ
+pcall(function()
+    game:GetService("CoreGui"):FindFirstChild("KIET_V3"):Destroy()
+end)
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "KIET_V3"
+Gui.ResetOnSpawn = false
+Gui.Parent = game:GetService("CoreGui")
+
+-- MENU
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(245,245)
+Main.Position = UDim2.new(0.5,-122,0.5,-120)
+Main.BackgroundColor3 = Color3.fromRGB(5,5,5)
+Main.Parent = Gui
+
+Instance.new("UICorner",Main).CornerRadius = UDim.new(0,12)
+
+local Border = Instance.new("UIStroke")
+Border.Thickness = 3
+Border.Parent = Main
+
+-- Rainbow trắng, đen, đỏ
+task.spawn(function()
+    local colors = {
+        Color3.new(1,1,1),
+        Color3.new(0,0,0),
+        Color3.fromRGB(255,0,0)
+    }
+
+    local index = 1
+    while Gui.Parent do
+        local nextIndex = index % #colors + 1
+        for i = 0,1,0.025 do
+            Border.Color = colors[index]:Lerp(colors[nextIndex],i)
+            task.wait(0.025)
+        end
+        index = nextIndex
+    end
+end)
+
+local function Button(name,text,y)
+    local b = Instance.new("TextButton")
+    b.Name = name
+    b.Size = UDim2.new(0.82,0,0,32)
+    b.Position = UDim2.new(0.09,0,0,y)
+    b.BackgroundColor3 = Color3.fromRGB(35,35,35)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Text = text
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 13
+    b.Parent = Main
+    Instance.new("UICorner",b).CornerRadius = UDim.new(0,6)
+    return b
+end
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1,-40,0,35)
+Title.BackgroundTransparency = 1
+Title.Text = "KIET NÉ NGƯỜI"
+Title.TextColor3 = Color3.fromRGB(255,0,0)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.Parent = Main
+
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(30,28)
+Close.Position = UDim2.new(1,-35,0,3)
+Close.Text = "X"
+Close.TextColor3 = Color3.new(1,1,1)
+Close.BackgroundColor3 = Color3.fromRGB(150,0,0)
+Close.Parent = Main
+
+local Open = Instance.new("TextButton")
+Open.Size = UDim2.fromOffset(100,35)
+Open.Position = UDim2.new(0,10,0.5,0)
+Open.Text = "MỞ KIET"
+Open.Visible = false
+Open.Parent = Gui
+
+Close.MouseButton1Click:Connect(function()
+    Main.Visible = false
+    Open.Visible = true
+end)
+
+Open.MouseButton1Click:Connect(function()
+    Main.Visible = true
+    Open.Visible = false
+end)
+
+local Toggle = Button("Toggle","NÉ NGƯỜI: OFF",42)
+local RadiusText = Instance.new("TextLabel")
+RadiusText.Size = UDim2.new(1,0,0,22)
+RadiusText.Position = UDim2.new(0,0,0,80)
+RadiusText.BackgroundTransparency = 1
+RadiusText.TextColor3 = Color3.new(1,1,1)
+RadiusText.Text = "BÁN KÍNH: 15"
+RadiusText.Parent = Main
+
+local MinusR = Button("MinusR","GIẢM BÁN KÍNH",103)
+local PlusR = Button("PlusR","TĂNG BÁN KÍNH",139)
+
+local HeightText = Instance.new("TextLabel")
+HeightText.Size = UDim2.new(1,0,0,22)
+HeightText.Position = UDim2.new(0,0,0,175)
+HeightText.BackgroundTransparency = 1
+HeightText.TextColor3 = Color3.new(1,1,1)
+HeightText.Text = "ĐỘ CAO: 2.7"
+HeightText.Parent = Main
+
+local MinusH = Instance.new("TextButton")
+MinusH.Size = UDim2.fromOffset(80,28)
+MinusH.Position = UDim2.new(0.12,0,0,207)
+MinusH.Text = "HẠ XUỐNG"
+MinusH.Parent = Main
+
+local PlusH = Instance.new("TextButton")
+PlusH.Size = UDim2.fromOffset(80,28)
+PlusH.Position = UDim2.new(0.55,0,0,207)
+PlusH.Text = "NÂNG LÊN"
+PlusH.Parent = Main
+
+Toggle.MouseButton1Click:Connect(function()
+    Enabled = not Enabled
+    Toggle.Text = Enabled and "NÉ NGƯỜI: ON" or "NÉ NGƯỜI: OFF"
+    Toggle.BackgroundColor3 = Enabled
+        and Color3.fromRGB(130,0,0)
+        or Color3.fromRGB(35,35,35)
+end)
+
+MinusR.MouseButton1Click:Connect(function()
+    Radius = math.max(5,Radius-5)
+    RadiusText.Text = "BÁN KÍNH: "..Radius
+end)
+
+PlusR.MouseButton1Click:Connect(function()
+    Radius = math.min(100,Radius+5)
+    RadiusText.Text = "BÁN KÍNH: "..Radius
+end)
+
+MinusH.MouseButton1Click:Connect(function()
+    Height = math.max(0,Height-0.5)
+    HeightText.Text = "ĐỘ CAO: "..Height
+end)
+
+PlusH.MouseButton1Click:Connect(function()
+    Height = math.min(10,Height+0.5)
+    HeightText.Text = "ĐỘ CAO: "..Height
+end)
+
+-- KÉO MENU
+local Dragging = false
+local DragStart,StartPos
+
+Title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch
+    or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        Dragging = true
+        DragStart = input.Position
+        StartPos = Main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if Dragging and (
+        input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseMovement
+    ) then
+        local d = input.Position-DragStart
+        Main.Position = UDim2.new(
+            StartPos.X.Scale,StartPos.X.Offset+d.X,
+            StartPos.Y.Scale,StartPos.Y.Offset+d.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch
+    or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        Dragging = false
+    end
+end)
+
+--========================================
+-- VÒNG O RỖNG LIỀN MẠCH
+--========================================
+
+local Folder = Instance.new("Folder")
+Folder.Name = "KIET_RING"
+Folder.Parent = workspace
+
+local RingParts = {}
+local COUNT = 96
+
+for i=1,COUNT do
+    local p = Instance.new("Part")
+    p.Name = "RingSegment"
+    p.Anchored = true
+    p.CanCollide = false
+    p.CanTouch = false
+    p.CanQuery = false
+    p.CastShadow = false
+    p.Material = Enum.Material.Neon
+    p.Color = Color3.fromRGB(0,255,0)
+    p.Size = Vector3.new(0.22,0.12,1)
+    p.Parent = Folder
+    RingParts[i] = p
+end
+
+local function UpdateRing(root,color)
+    local center = root.Position - Vector3.new(0,Height,0)
+
+    for i,p in ipairs(RingParts) do
+        local a1 = (i-1)/COUNT*math.pi*2
+        local a2 = i/COUNT*math.pi*2
+
+        local x1 = math.cos(a1)*Radius
+        local z1 = math.sin(a1)*Radius
+        local x2 = math.cos(a2)*Radius
+        local z2 = math.sin(a2)*Radius
+
+        local mid = Vector3.new(
+            (x1+x2)/2,0,(z1+z2)/2
+        )
+
+        local direction = Vector3.new(x2-x1,0,z2-z1)
+
+        p.Size = Vector3.new(0.22,0.12,direction.Magnitude+0.08)
+        p.CFrame = CFrame.lookAt(
+            center+mid,
+            center+mid+direction.Unit
+        )
+        p.Color = color
+        p.Transparency = 0
+    end
+end
+
+--========================================
+-- TÌM VỊ TRÍ CÓ MẶT ĐẤT VÀ CHỖ TRỐNG
+--========================================
+
+local function FindSafeSpot(char,root)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {char,Folder}
+
+    local overlap = OverlapParams.new()
+    overlap.FilterType = Enum.RaycastFilterType.Exclude
+    overlap.FilterDescendantsInstances = {char,Folder}
+
+    for i=0,35 do
+        local angle = math.rad(i*10)
+        local distance = Radius+8
+
+        local offset = Vector3.new(
+            math.cos(angle)*distance,
+            0,
+            math.sin(angle)*distance
+        )
+
+        local target = root.Position+offset
+
+        local ground = workspace:Raycast(
+            target+Vector3.new(0,12,0),
+            Vector3.new(0,-35,0),
+            params
+        )
+
+        if ground and ground.Normal.Y > 0.8
+        and ground.Material ~= Enum.Material.Water then
+
+            local position = ground.Position+
+                Vector3.new(0,3,0)
+
+            local box = workspace:GetPartBoundsInBox(
+                CFrame.new(position),
+                Vector3.new(3,5,3),
+                overlap
+            )
+
+            if #box == 0 then
+                return CFrame.new(position)
+            end
+        end
+    end
+
+    return nil
+end
+
+--========================================
+-- PHÁT HIỆN NGƯỜI VÀ NÉ
+--========================================
+
+RunService.Heartbeat:Connect(function()
+    local char = LP.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+
+    if not Enabled or not root then
+        for _,p in ipairs(RingParts) do
+            p.Transparency = 1
+        end
+        LastInside = false
+        return
+    end
+
+    local found = false
+
+    for _,other in ipairs(Players:GetPlayers()) do
+        if other ~= LP and other.Character then
+            local otherRoot =
+                other.Character:FindFirstChild("HumanoidRootPart")
+
+            if otherRoot and
+            (otherRoot.Position-root.Position).Magnitude <= Radius then
+                found = true
+                break
+            end
+        end
+    end
+
+    local color = found
+        and Color3.fromRGB(255,0,0)
+        or Color3.fromRGB(255,255,255)
+
+    UpdateRing(root,color)
+
+    -- Chỉ kích hoạt khi người chơi vừa bước vào vòng
+    if found and not LastInside and not Busy then
+        Busy = true
+
+        local safe = FindSafeSpot(char,root)
+
+        if safe and LP.Character == char then
+            char:PivotTo(safe)
+        end
+
+        task.delay(0.5,function()
+            Busy = false
+        end)
+    end
+
+    LastInside = found
+end)
+
+print("KIET NE NGUOI V3 LOADED")
